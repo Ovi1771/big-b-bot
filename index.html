@@ -198,6 +198,16 @@
     <button class="btn ok" style="width:100%;margin-top:10px;padding:10px" onclick="syncTimeAndWeather()">ঘড়ি ও লাইভ আবহাওয়া সিংক করো</button>
   </div>
 
+  <!-- Home Wi-Fi Setup over Bluetooth -->
+  <div class="card">
+    <h2>বটের Wi-Fi সেটআপ (Bluetooth দিয়েই!) <span class="pill" id="st-ip">--</span></h2>
+    <div class="grid2">
+      <input id="wf-ssid" type="text" placeholder="হোম Wi-Fi নাম">
+      <input id="wf-pass" type="text" placeholder="Password">
+    </div>
+    <button class="btn pri" style="width:100%;margin-top:8px;padding:10px" onclick="saveWifiBle()">Wi-Fi সেভ ও রিবুট করো</button>
+  </div>
+
   <div class="toast" id="toast">Done!</div>
 
 <script>
@@ -282,8 +292,17 @@ function onNotify(ev){
       if (d.mood)  document.getElementById('st-mood').textContent = d.mood.toUpperCase();
       if (d.ldr !== undefined) document.getElementById('st-ldr').textContent = d.ldr;
       if (d.shots !== undefined) document.getElementById('st-shots').textContent = d.shots;
+      if (d.ip) document.getElementById('st-ip').textContent = d.ip;
     } catch {}
   }
+}
+
+function saveWifiBle(){
+  const s = document.getElementById('wf-ssid').value.trim();
+  const p = document.getElementById('wf-pass').value;
+  if(!s){ toast('Wi-Fi নাম লেখো!'); return; }
+  sendCmd('WIFI:' + s + '|' + p);
+  toast('Wi-Fi পাঠানো হয়েছে — বট রিবুট হচ্ছে!');
 }
 
 async function sendCmd(cmd){

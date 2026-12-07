@@ -1,4 +1,4 @@
-const CACHE = 'bigb-ble-v5';
+const CACHE = 'bigb-ble-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {

@@ -142,11 +142,11 @@
     </div>
   </div>
 
-  <!-- Send Text Message -->
+  <!-- Send Text Message (Bengali + English!) -->
   <div class="card">
-    <h2>বটের স্ক্রিনে মেসেজ দেখাও</h2>
+    <h2>বটের স্ক্রিনে বাংলা/ইংরেজি মেসেজ দেখাও</h2>
     <div class="row">
-      <input id="msg-in" type="text" maxlength="36" placeholder="যেমন: Hi Big B!">
+      <input id="msg-in" type="text" maxlength="40" placeholder="যেমন: হ্যালো বিগ বি! পানি খাও">
       <button class="btn pri" style="padding:10px 16px;white-space:nowrap" onclick="sendMsg()">পাঠাও</button>
     </div>
   </div>
@@ -204,9 +204,12 @@
     <label class="small">স্ক্রিন ব্রাইটনেস: <b id="br-val">220</b></label>
     <input id="br-rng" type="range" min="30" max="255" value="220" oninput="document.getElementById('br-val').textContent=this.value" onchange="sendCmd('BR:'+this.value)">
     <div class="grid3" style="margin-top:10px">
-      <button class="btn" onclick="sendCmd('AUTO')">☀️ Auto-Light</button>
+      <button class="btn" onclick="sendCmd('AUTO')">☀️ Auto</button>
       <button class="btn" onclick="sendCmd('MUTE')">🔇 Mute</button>
-      <button class="btn" onclick="sendCmd('FLIP')">🔄 180° Flip</button>
+      <button class="btn" onclick="sendCmd('FLIP')">🔄 Flip</button>
+      <button class="btn pri" onclick="sendCmd('LANG');toast('ভাষা বদলানো হয়েছে!')">🌐 বাংলা/EN</button>
+      <button class="btn" onclick="sendCmd('BG');toast('কালো BG টগল হয়েছে!')">⬛ কালো BG</button>
+      <button class="btn" onclick="sendCmd('INV');toast('কালার ইনভার্ট টগল!')">🌗 Invert</button>
     </div>
 
     <label class="small">আবহাওয়ার শহর (ফোনের ইন্টারনেট থেকে বটে সিংক হবে):</label>
@@ -302,7 +305,7 @@ async function toggleBle(showAll = false){
 
 function onNotify(ev){
   const txt = dec.decode(ev.target.value).trim();
-  if (txt === 'POK' || txt === 'PACK' || txt === 'PDONE') {
+  if (txt === 'POK' || txt === 'PACK' || txt === 'PDONE' || txt === 'BMOK' || txt === 'BMDONE') {
     if (ackResolve) { const fn = ackResolve; ackResolve = null; fn(txt); }
     return;
   }
@@ -340,12 +343,54 @@ function setMode(idx, btn){
   sendCmd('MODE:' + idx);
 }
 
-function sendMsg(){
+function renderBannerBits(txt){
+  const c = document.createElement('canvas');
+  c.width = 280; c.height = 28;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 280, 28);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 20;
+  g.font = `700 ${fs}px system-ui, "Noto Sans Bengali", sans-serif`;
+  while (fs > 12 && g.measureText(txt).width > 268) {
+    fs -= 1;
+    g.font = `700 ${fs}px system-ui, "Noto Sans Bengali", sans-serif`;
+  }
+  g.fillText(txt, 140, 15);
+  const d = g.getImageData(0, 0, 280, 28).data;
+  const out = new Uint8Array(980);
+  for (let y = 0; y < 28; y++) {
+    for (let bx = 0; bx < 35; bx++) {
+      let b = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        const idx = (y * 280 + bx * 8 + bit) * 4;
+        if (d[idx] > 90) b |= (0x80 >> bit);
+      }
+      out[y * 35 + bx] = b;
+    }
+  }
+  return out;
+}
+
+async function sendMsg(){
   const v = document.getElementById('msg-in').value.trim();
   if(!v) return;
-  sendCmd('MSG:' + v);
-  document.getElementById('msg-in').value = '';
-  toast('Message sent!');
+  if (!cmdChar || !photoChar) { toast('আগে Bluetooth কানেক্ট করো!'); return; }
+  const bits = renderBannerBits(v);
+  try {
+    const startP = waitAck('BMOK');
+    await sendCmd('BMSG_START');
+    await startP;
+    for (let off = 0; off < bits.length; off += 180) {
+      await photoChar.writeValueWithoutResponse(bits.subarray(off, Math.min(off + 180, bits.length)));
+    }
+    const endP = waitAck('BMDONE');
+    await sendCmd('BMSG_END');
+    await endP;
+    toast('বাংলা মেসেজ পাঠানো হয়েছে!');
+    document.getElementById('msg-in').value = '';
+  } catch (e) {
+    toast('মেসেজ যায়নি, আবার চেষ্টা করো');
+  }
 }
 
 function wmoText(c){

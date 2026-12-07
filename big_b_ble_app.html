@@ -91,11 +91,13 @@
   </div>
 
   <!-- Screen Mode Switcher -->
-  <div class="tabs">
+  <div class="tabs" style="grid-template-columns:repeat(3,1fr)">
     <button class="tab active" onclick="setMode(0,this)">🤖 ফেস</button>
-    <button class="tab" onclick="setMode(1,this)">🕒 ঘড়ি</button>
-    <button class="tab" onclick="setMode(2,this)">🖼️ ছবি</button>
-    <button class="tab" onclick="setMode(3,this)">📸 শাটার</button>
+    <button class="tab" onclick="setMode(1,this)">🕒 ঘড়ি+নামাজ</button>
+    <button class="tab" onclick="setMode(2,this)">🍅 ফোকাস</button>
+    <button class="tab" onclick="setMode(3,this)">🎮 গেমস</button>
+    <button class="tab" onclick="setMode(4,this)">🖼️ ছবি</button>
+    <button class="tab" onclick="setMode(5,this)">📸 শাটার</button>
   </div>
 
   <!-- Emotions & Eye Color -->
@@ -110,6 +112,14 @@
       <button class="btn" onclick="sendCmd('MOOD:dizzy')"><span class="em">😵</span>ঘোরা</button>
       <button class="btn" onclick="sendCmd('MOOD:angry')"><span class="em">😠</span>রাগী</button>
       <button class="btn" onclick="sendCmd('MOOD:sleepy')"><span class="em">😴</span>ঘুম</button>
+      <button class="btn" onclick="sendCmd('MOOD:cool')"><span class="em">😎</span>কুল</button>
+      <button class="btn" onclick="sendCmd('MOOD:singing')"><span class="em">🎵</span>গান</button>
+      <button class="btn" onclick="sendCmd('MOOD:focus')"><span class="em">🤓</span>ফোকাস</button>
+      <button class="btn" onclick="sendCmd('MOOD:panic')"><span class="em">😱</span>প্যানিক</button>
+      <button class="btn" onclick="sendCmd('MOOD:bored')"><span class="em">😑</span>বোর</button>
+      <button class="btn" onclick="sendCmd('MOOD:hot')"><span class="em">🥵</span>গরম</button>
+      <button class="btn warn" onclick="sendCmd('FEED')"><span class="em">🍕</span>খাওয়াও</button>
+      <button class="btn pri" onclick="sendCmd('POMO:START')"><span class="em">🍅</span>ফোকাস</button>
     </div>
     <div class="swatches">
       <span style="font-size:12px;color:var(--mut)">চোখের রঙ:</span>
@@ -119,6 +129,16 @@
       <div class="sw" style="background:#ffbb00" onclick="sendCmd('COL:amber')"></div>
       <div class="sw" style="background:#b84dff" onclick="sendCmd('COL:purple')"></div>
       <div class="sw" style="background:#ffffff" onclick="sendCmd('COL:white')"></div>
+    </div>
+  </div>
+
+  <!-- Shake-to-Stop Alarm -->
+  <div class="card">
+    <h2>Shake-to-Stop অ্যালার্ম ক্লক ⏰</h2>
+    <div class="row">
+      <input id="alm-in" type="time" value="07:00" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt)">
+      <button class="btn pri" style="padding:10px 14px" onclick="sendCmd('ALARM:'+document.getElementById('alm-in').value);toast('Alarm set!')">Set</button>
+      <button class="btn" style="padding:10px 12px" onclick="sendCmd('ALARM:OFF');toast('Alarm off')">Off</button>
     </div>
   </div>
 

@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>Big B — Bluetooth Companion App</title>
+<style>
+  :root{--bg:#0b1120;--card:#131c31;--card2:#1c2842;--bdr:#293859;--txt:#f8fafc;--mut:#94a3b8;--pri:#06b6d4;--pri2:#3b82f6;--ok:#22c55e;--pink:#ec4899;--warn:#f59e0b;--err:#ef4444}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:14px 14px 48px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);max-width:520px;margin-inline:auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  h1{margin:0;font-size:20px;display:flex;align-items:center;gap:8px}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--err);display:inline-block;transition:.2s}
+  .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--card2);color:var(--pri);font-family:monospace}
+  .connect-bar{display:flex;gap:8px;margin-bottom:12px}
+  .btn{border:1px solid var(--bdr);background:var(--card2);color:var(--txt);border-radius:12px;padding:10px 8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .08s,opacity .15s}
+  .btn:active{transform:scale(.96)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn .em{font-size:20px;line-height:1}
+  .btn.pri{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#04101f;border:none;font-weight:700}
+  .btn.pink{background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;border:none;font-weight:700}
+  .btn.warn{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#04101f;border:none;font-weight:700}
+  .btn.ok{background:linear-gradient(135deg,#22c55e,#16a34a);color:#04101f;border:none;font-weight:700}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+  .tab{padding:10px 4px;border:1px solid var(--bdr);border-radius:12px;background:var(--card);color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+  .tab.active{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#04101f;border-color:transparent}
+  .card{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff4;cursor:pointer}
+  .row{display:flex;gap:8px;align-items:center}
+  input[type=text],select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px}
+  input[type=range]{width:100%;accent-color:var(--pri)}
+  canvas{width:100%;max-width:320px;aspect-ratio:4/3;background:#000;border-radius:12px;border:1px solid var(--bdr);display:block;margin:10px auto}
+  .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stat div{background:var(--card2);border-radius:10px;padding:8px 4px}
+  .stat b{display:block;font-size:14px;color:var(--pri);font-family:monospace}
+  .stat span{font-size:11px;color:var(--mut)}
+  .pbar{width:100%;height:10px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:8px;border:1px solid var(--bdr)}
+  .pbar > div{height:100%;width:0%;background:linear-gradient(90deg,var(--pri),var(--pink));transition:width .12s}
+  .warnbox{background:#451a03;border:1px solid #f59e0b;color:#fde68a;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;margin-bottom:12px}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#06b6d4;color:#04101f;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+  .toast.show{opacity:1}
+  .hide{display:none}
+  label.small{font-size:12px;color:var(--mut);display:block;margin:8px 0 4px}
+</style>
+</head>
+<body>
+  <header>
+    <h1><span id="ble-dot" class="dot"></span>Big B Bluetooth</h1>
+    <span id="ble-badge" class="pill">Disconnected</span>
+  </header>
+
+  <div id="no-ble" class="warnbox hide">
+    এই ব্রাউজারে Web Bluetooth চালু নেই। Android/Windows-এ <b>Chrome বা Edge</b> দিয়ে (HTTPS বা localhost থেকে) ওপেন করো, অথবা iPhone-এ <b>Bluefy</b> ব্রাউজার ব্যবহার করো।
+  </div>
+
+  <!-- Connect / Sync Bar -->
+  <div class="connect-bar">
+    <button id="btn-conn" class="btn pri" style="flex:1;flex-direction:row;padding:12px;font-size:14px" onclick="toggleBle()">
+      🔵 Connect Big B (Bluetooth)
+    </button>
+    <button id="btn-sync" class="btn" style="padding:12px 14px" onclick="syncTimeAndWeather()" disabled>
+      🕒 Sync
+    </button>
+    <button id="btn-inst" class="btn ok hide" style="padding:12px 12px" onclick="installPwa()">
+      📲 Install
+    </button>
+  </div>
+
+  <!-- Live Telemetry -->
+  <div class="card">
+    <div class="stat">
+      <div><b id="st-mood">--</b><span>বর্তমান মুড</span></div>
+      <div><b id="st-ldr">--</b><span>আলো (LDR)</span></div>
+      <div><b id="st-shots">0</b><span>ক্যামেরা শট</span></div>
+    </div>
+  </div>
+
+  <!-- Screen Mode Switcher -->
+  <div class="tabs">
+    <button class="tab active" onclick="setMode(0,this)">🤖 ফেস</button>
+    <button class="tab" onclick="setMode(1,this)">🕒 ঘড়ি</button>
+    <button class="tab" onclick="setMode(2,this)">🖼️ ছবি</button>
+    <button class="tab" onclick="setMode(3,this)">📸 শাটার</button>
+  </div>
+
+  <!-- Emotions & Eye Color -->
+  <div class="card">
+    <h2>ইমোশন ও আইডল ফেস</h2>
+    <div class="grid4">
+      <button class="btn" onclick="sendCmd('MOOD:idle')"><span class="em">😊</span>আইডল</button>
+      <button class="btn" onclick="sendCmd('MOOD:happy')"><span class="em">😄</span>খুশি</button>
+      <button class="btn" onclick="sendCmd('MOOD:love')"><span class="em">🥰</span>লাভ</button>
+      <button class="btn" onclick="sendCmd('MOOD:surprised')"><span class="em">😲</span>অবাক</button>
+      <button class="btn" onclick="sendCmd('MOOD:wink')"><span class="em">😉</span>উইংক</button>
+      <button class="btn" onclick="sendCmd('MOOD:dizzy')"><span class="em">😵</span>ঘোরা</button>
+      <button class="btn" onclick="sendCmd('MOOD:angry')"><span class="em">😠</span>রাগী</button>
+      <button class="btn" onclick="sendCmd('MOOD:sleepy')"><span class="em">😴</span>ঘুম</button>
+    </div>
+    <div class="swatches">
+      <span style="font-size:12px;color:var(--mut)">চোখের রঙ:</span>
+      <div class="sw" style="background:#00ffff" onclick="sendCmd('COL:cyan')"></div>
+      <div class="sw" style="background:#22ffaa" onclick="sendCmd('COL:mint')"></div>
+      <div class="sw" style="background:#ff4da6" onclick="sendCmd('COL:pink')"></div>
+      <div class="sw" style="background:#ffbb00" onclick="sendCmd('COL:amber')"></div>
+      <div class="sw" style="background:#b84dff" onclick="sendCmd('COL:purple')"></div>
+      <div class="sw" style="background:#ffffff" onclick="sendCmd('COL:white')"></div>
+    </div>
+  </div>
+
+  <!-- Send Text Message -->
+  <div class="card">
+    <h2>বটের স্ক্রিনে মেসেজ দেখাও</h2>
+    <div class="row">
+      <input id="msg-in" type="text" maxlength="36" placeholder="যেমন: Hi Big B!">
+      <button class="btn pri" style="padding:10px 16px;white-space:nowrap" onclick="sendMsg()">পাঠাও</button>
+    </div>
+  </div>
+
+  <!-- Photo Camera & Gallery over Bluetooth -->
+  <div class="card">
+    <h2>ব্লুটুথে ছবি পাঠাও (320×240) <span class="pill" id="up-stat">Ready</span></h2>
+    <div class="grid2" style="margin-bottom:8px">
+      <button class="btn pink" onclick="document.getElementById('cam-in').click()"><span class="em">📷</span>ক্যামেরায় ছবি তোলো</button>
+      <button class="btn pri" onclick="document.getElementById('gal-in').click()"><span class="em">🖼️</span>গ্যালারি থেকে নাও</button>
+    </div>
+    <input id="cam-in" type="file" accept="image/*" capture="environment" class="hide" onchange="loadImg(this)">
+    <input id="gal-in" type="file" accept="image/*" class="hide" onchange="loadImg(this)">
+
+    <canvas id="cv" width="320" height="240"></canvas>
+    <div class="pbar"><div id="pbar-fill"></div></div>
+
+    <div class="row" style="margin-top:10px">
+      <select id="slot-sel" style="width:38%">
+        <option value="0">Slot 1</option>
+        <option value="1">Slot 2</option>
+        <option value="2">Slot 3</option>
+        <option value="3">Slot 4</option>
+        <option value="4">Slot 5</option>
+      </select>
+      <button id="up-btn" class="btn pri" style="flex:1;padding:10px" onclick="sendPhotoBle()">ব্লুটুথে স্ক্রিনে পাঠাও 🚀</button>
+    </div>
+
+    <label class="small">সেভ করা ছবি দেখাও:</label>
+    <div class="grid5">
+      <button class="btn" onclick="sendCmd('SHOW:0')">1</button>
+      <button class="btn" onclick="sendCmd('SHOW:1')">2</button>
+      <button class="btn" onclick="sendCmd('SHOW:2')">3</button>
+      <button class="btn" onclick="sendCmd('SHOW:3')">4</button>
+      <button class="btn" onclick="sendCmd('SHOW:4')">5</button>
+    </div>
+  </div>
+
+  <!-- Speaker SFX & Haptics -->
+  <div class="card">
+    <h2>স্পিকার সাউন্ড, ভাইব্রেশন ও ক্যামেরা</h2>
+    <div class="grid3">
+      <button class="btn" onclick="sendCmd('SFX:happy')"><span class="em">🎵</span>Happy</button>
+      <button class="btn" onclick="sendCmd('SFX:love')"><span class="em">💖</span>Purr</button>
+      <button class="btn" onclick="sendCmd('SFX:boop')"><span class="em">🔔</span>Boop</button>
+      <button class="btn" onclick="sendCmd('SFX:dizzy')"><span class="em">🌀</span>Dizzy</button>
+      <button class="btn pink" onclick="sendCmd('SNAP')"><span class="em">📸</span>Snap!</button>
+      <button class="btn warn" onclick="sendCmd('VIB')"><span class="em">📳</span>Buzz</button>
+    </div>
+  </div>
+
+  <!-- Display & Weather City -->
+  <div class="card">
+    <h2>ডিসপ্লে ও আবহাওয়া সেটিংস</h2>
+    <label class="small">স্ক্রিন ব্রাইটনেস: <b id="br-val">220</b></label>
+    <input id="br-rng" type="range" min="30" max="255" value="220" oninput="document.getElementById('br-val').textContent=this.value" onchange="sendCmd('BR:'+this.value)">
+    <div class="grid3" style="margin-top:10px">
+      <button class="btn" onclick="sendCmd('AUTO')">☀️ Auto-Light</button>
+      <button class="btn" onclick="sendCmd('MUTE')">🔇 Mute</button>
+      <button class="btn" onclick="sendCmd('FLIP')">🔄 180° Flip</button>
+    </div>
+
+    <label class="small">আবহাওয়ার শহর (ফোনের ইন্টারনেট থেকে বটে সিংক হবে):</label>
+    <div class="grid3">
+      <input id="w-city" type="text" value="Dhaka">
+      <input id="w-lat" type="text" value="23.8103">
+      <input id="w-lon" type="text" value="90.4125">
+    </div>
+    <button class="btn ok" style="width:100%;margin-top:10px;padding:10px" onclick="syncTimeAndWeather()">ঘড়ি ও লাইভ আবহাওয়া সিংক করো</button>
+  </div>
+
+  <div class="toast" id="toast">Done!</div>
+
+<script>
+const NUS_SVC   = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_CMD   = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX    = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const PHOTO_CHR = '6e400004-b5a3-f393-e0a9-e50e24dcca9e';
+
+let device = null, cmdChar = null, txChar = null, photoChar = null;
+let ackResolve = null;
+let hasImg = false;
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+if (!navigator.bluetooth) {
+  document.getElementById('no-ble').classList.remove('hide');
+}
+
+function toast(t){
+  const el = document.getElementById('toast');
+  el.textContent = t; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2000);
+}
+
+function setUiConnected(on){
+  document.getElementById('ble-dot').classList.toggle('on', on);
+  document.getElementById('ble-badge').textContent = on ? 'BLE Connected' : 'Disconnected';
+  document.getElementById('btn-conn').textContent = on ? '🔌 Disconnect Big B' : '🔵 Connect Big B (Bluetooth)';
+  document.getElementById('btn-sync').disabled = !on;
+}
+
+async function toggleBle(){
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+    setUiConnected(false);
+    return;
+  }
+  if (!navigator.bluetooth) {
+    toast('Web Bluetooth সাপোর্ট নেই!');
+    return;
+  }
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'Big B' }],
+      optionalServices: [NUS_SVC]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      setUiConnected(false);
+      toast('Bluetooth Disconnected');
+    });
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(NUS_SVC);
+    cmdChar   = await svc.getCharacteristic(NUS_CMD);
+    txChar    = await svc.getCharacteristic(NUS_TX);
+    photoChar = await svc.getCharacteristic(PHOTO_CHR);
+
+    await txChar.startNotifications();
+    txChar.addEventListener('characteristicvaluechanged', onNotify);
+
+    setUiConnected(true);
+    toast('Big B Connected!');
+    await sendCmd('STATUS');
+    await syncTimeAndWeather();
+  } catch (e) {
+    console.error(e);
+    toast('Connect cancelled / failed');
+  }
+}
+
+function onNotify(ev){
+  const txt = dec.decode(ev.target.value).trim();
+  if (txt === 'POK' || txt === 'PACK' || txt === 'PDONE') {
+    if (ackResolve) { const fn = ackResolve; ackResolve = null; fn(txt); }
+    return;
+  }
+  if (txt.startsWith('{')) {
+    try {
+      const d = JSON.parse(txt);
+      if (d.mood)  document.getElementById('st-mood').textContent = d.mood.toUpperCase();
+      if (d.ldr !== undefined) document.getElementById('st-ldr').textContent = d.ldr;
+      if (d.shots !== undefined) document.getElementById('st-shots').textContent = d.shots;
+    } catch {}
+  }
+}
+
+async function sendCmd(cmd){
+  if (!cmdChar) { toast('আগে Bluetooth কানেক্ট করো!'); return; }
+  try {
+    await cmdChar.writeValueWithResponse(enc.encode(cmd));
+  } catch(e) {
+    try { await cmdChar.writeValueWithoutResponse(enc.encode(cmd)); } catch {}
+  }
+}
+
+function setMode(idx, btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  sendCmd('MODE:' + idx);
+}
+
+function sendMsg(){
+  const v = document.getElementById('msg-in').value.trim();
+  if(!v) return;
+  sendCmd('MSG:' + v);
+  document.getElementById('msg-in').value = '';
+  toast('Message sent!');
+}
+
+function wmoText(c){
+  if(c===0) return 'Clear Sky';
+  if(c<=3) return 'Partly Cloudy';
+  if(c<=48) return 'Foggy';
+  if(c<=67) return 'Rainy';
+  if(c<=82) return 'Showers';
+  if(c>=95) return 'Storm';
+  return 'Cloudy';
+}
+
+async function syncTimeAndWeather(){
+  if (!cmdChar) return;
+  // Send phone's local Unix timestamp (so ESP32 shows exact phone time!)
+  const now = new Date();
+  const localEpoch = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 1000);
+  await sendCmd('TIME:' + localEpoch);
+
+  // Fetch live weather using phone's internet and push over BLE
+  const city = document.getElementById('w-city').value.trim() || 'Dhaka';
+  const lat  = document.getElementById('w-lat').value.trim() || '23.8103';
+  const lon  = document.getElementById('w-lon').value.trim() || '90.4125';
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+    const j = await r.json();
+    if (j.current_weather) {
+      const temp = j.current_weather.temperature.toFixed(1) + 'C';
+      const desc = wmoText(j.current_weather.weathercode);
+      await sendCmd(`WX:${city}|${temp}|${desc}`);
+      toast(`Synced: ${city} ${temp}`);
+      return;
+    }
+  } catch {}
+  toast('Time Synced!');
+}
+
+function loadImg(inp){
+  const f = inp.files[0];
+  if(!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.max(320 / img.width, 240 / img.height);
+    const dw = img.width * scale, dh = img.height * scale;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 320, 240);
+    ctx.drawImage(img, (320 - dw) / 2, (240 - dh) / 2, dw, dh);
+    hasImg = true;
+    document.getElementById('up-stat').textContent = 'Ready!';
+    document.getElementById('pbar-fill').style.width = '0%';
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+}
+
+function waitAck(expected, timeoutMs = 4000){
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => { ackResolve = null; rej(new Error('ACK timeout')); }, timeoutMs);
+    ackResolve = (val) => {
+      clearTimeout(t);
+      res(val);
+    };
+  });
+}
+
+async function sendPhotoBle(){
+  if (!cmdChar || !photoChar) { toast('আগে Bluetooth কানেক্ট করো!'); return; }
+  if (!hasImg) { toast('আগে ছবি সিলেক্ট করো!'); return; }
+
+  const btn = document.getElementById('up-btn');
+  const st = document.getElementById('up-stat');
+  const bar = document.getElementById('pbar-fill');
+  btn.disabled = true;
+
+  // Convert 320x240 RGBA -> Big-Endian RGB565 (153,600 bytes)
+  const data = ctx.getImageData(0, 0, 320, 240).data;
+  const buf = new Uint8Array(320 * 240 * 2);
+  let p = 0;
+  for(let i = 0; i < data.length; i += 4){
+    const c = ((data[i] & 0xF8) << 8) | ((data[i+1] & 0xFC) << 3) | (data[i+2] >> 3);
+    buf[p++] = (c >> 8) & 0xFF;
+    buf[p++] = c & 0xFF;
+  }
+
+  const slot = document.getElementById('slot-sel').value;
+  const CHUNK = 180;     // Safe for all Android/iOS BLE MTUs
+  const BATCH = 20;      // 3600 bytes per ACK flush (< 4096 ESP32 buffer)
+
+  try {
+    st.textContent = 'Starting...';
+    const pStartAck = waitAck('POK');
+    await sendCmd('PSTART:' + slot);
+    await pStartAck;
+
+    let sent = 0, inBatch = 0;
+    while (sent < buf.length) {
+      const end = Math.min(sent + CHUNK, buf.length);
+      const slice = buf.subarray(sent, end);
+      await photoChar.writeValueWithoutResponse(slice);
+      sent = end;
+      inBatch++;
+
+      if (inBatch >= BATCH || sent >= buf.length) {
+        const ackP = waitAck('PACK');
+        await sendCmd('PFLUSH');
+        await ackP;
+        inBatch = 0;
+        const pct = Math.round((sent * 100) / buf.length);
+        bar.style.width = pct + '%';
+        st.textContent = pct + '%';
+      }
+    }
+
+    const doneP = waitAck('PDONE');
+    await sendCmd('PEND');
+    await doneP;
+
+    bar.style.width = '100%';
+    st.textContent = 'Done!';
+    toast('ছবি বটের স্ক্রিনে চলে গেছে!');
+  } catch (e) {
+    console.error(e);
+    st.textContent = 'Error';
+    toast('Transfer interrupted — try again');
+  }
+  btn.disabled = false;
+}
+
+// Offline PWA Service Worker + Native Install Button
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btn-inst').classList.remove('hide');
+});
+async function installPwa() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('btn-inst').classList.add('hide');
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

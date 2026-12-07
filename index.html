@@ -67,14 +67,17 @@
 
   <!-- Connect / Sync Bar -->
   <div class="connect-bar">
-    <button id="btn-conn" class="btn pri" style="flex:1;flex-direction:row;padding:12px;font-size:14px" onclick="toggleBle()">
-      🔵 Connect Big B (Bluetooth)
+    <button id="btn-conn" class="btn pri" style="flex:1;flex-direction:row;padding:12px;font-size:14px" onclick="toggleBle(false)">
+      🔵 Connect Big B
     </button>
-    <button id="btn-sync" class="btn" style="padding:12px 14px" onclick="syncTimeAndWeather()" disabled>
+    <button id="btn-all" class="btn" style="padding:12px 10px" onclick="toggleBle(true)" title="Show all nearby BLE devices">
+      🔍 All
+    </button>
+    <button id="btn-sync" class="btn" style="padding:12px 12px" onclick="syncTimeAndWeather()" disabled>
       🕒 Sync
     </button>
-    <button id="btn-inst" class="btn ok hide" style="padding:12px 12px" onclick="installPwa()">
-      📲 Install
+    <button id="btn-inst" class="btn ok hide" style="padding:12px 10px" onclick="installPwa()">
+      📲
     </button>
   </div>
 
@@ -229,7 +232,7 @@ function setUiConnected(on){
   document.getElementById('btn-sync').disabled = !on;
 }
 
-async function toggleBle(){
+async function toggleBle(showAll = false){
   if (device && device.gatt.connected) {
     device.gatt.disconnect();
     setUiConnected(false);
@@ -240,10 +243,10 @@ async function toggleBle(){
     return;
   }
   try {
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'Big B' }],
-      optionalServices: [NUS_SVC]
-    });
+    const opts = showAll
+      ? { acceptAllDevices: true, optionalServices: [NUS_SVC] }
+      : { filters: [{ services: [NUS_SVC] }, { namePrefix: 'Big' }], optionalServices: [NUS_SVC] };
+    device = await navigator.bluetooth.requestDevice(opts);
     device.addEventListener('gattserverdisconnected', () => {
       setUiConnected(false);
       toast('Bluetooth Disconnected');

@@ -203,14 +203,19 @@
     <h2>ডিসপ্লে ও আবহাওয়া সেটিংস</h2>
     <label class="small">স্ক্রিন ব্রাইটনেস: <b id="br-val">220</b></label>
     <input id="br-rng" type="range" min="30" max="255" value="220" oninput="document.getElementById('br-val').textContent=this.value" onchange="sendCmd('BR:'+this.value)">
-    <div class="grid3" style="margin-top:10px">
+    <label class="small">স্ক্রিনের ব্যাকগ্রাউন্ড থিম (কালো / সাদা / অটো LDR):</label>
+    <div class="grid3">
+      <button class="btn" onclick="sendCmd('BG:BLACK');toast('⬛ কালো ব্যাকগ্রাউন্ড!')">⬛ কালো</button>
+      <button class="btn" style="background:#f8fafc;color:#0f172a;border:none;font-weight:700" onclick="sendCmd('BG:WHITE');toast('⬜ সাদা ব্যাকগ্রাউন্ড!')">⬜ সাদা</button>
+      <button class="btn pri" onclick="sendCmd('BG:AUTO');toast('🌓 অটো (LDR) থিম!')">🌓 অটো</button>
+    </div>
+    <div class="grid4" style="margin-top:10px">
       <button class="btn" onclick="sendCmd('AUTO')">☀️ Auto</button>
       <button class="btn" onclick="sendCmd('MUTE')">🔇 Mute</button>
       <button class="btn" onclick="sendCmd('FLIP')">🔄 Flip</button>
-      <button class="btn pri" onclick="sendCmd('LANG');toast('ভাষা বদলানো হয়েছে!')">🌐 বাংলা/EN</button>
-      <button class="btn" onclick="sendCmd('BG');toast('কালো BG টগল হয়েছে!')">⬛ কালো BG</button>
-      <button class="btn" onclick="sendCmd('INV');toast('কালার ইনভার্ট টগল!')">🌗 Invert</button>
+      <button class="btn" onclick="sendCmd('LANG');toast('ভাষা বদলানো হয়েছে!')">🌐 বাংলা</button>
     </div>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="sendCmd('INV');toast('কালার ইনভার্ট টগল!')">🌗 কালার ইনভার্ট (Invert Display)</button>
 
     <label class="small">আবহাওয়ার শহর (ফোনের ইন্টারনেট থেকে বটে সিংক হবে):</label>
     <div class="grid3">

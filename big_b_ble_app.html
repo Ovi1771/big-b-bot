@@ -201,7 +201,10 @@
   <!-- Display & Weather City -->
   <div class="card">
     <h2>ডিসপ্লে ও আবহাওয়া সেটিংস</h2>
-    <label class="small">স্ক্রিন ব্রাইটনেস: <b id="br-val">220</b></label>
+    <div class="row" style="justify-content:space-between;margin:6px 0 4px">
+      <label class="small" style="margin:0">স্ক্রিন ব্রাইটনেস: <b id="br-val">220</b></label>
+      <button id="btn-autobr" class="btn pri" style="padding:5px 10px;font-size:11px;flex-direction:row" onclick="sendCmd('AUTO');toast('অটো ব্রাইটনেস টগল!')">☀️ অটো ব্রাইটনেস: ON</button>
+    </div>
     <input id="br-rng" type="range" min="30" max="255" value="220" oninput="document.getElementById('br-val').textContent=this.value" onchange="sendCmd('BR:'+this.value)">
     <label class="small">স্ক্রিনের ব্যাকগ্রাউন্ড থিম (কালো / সাদা / অটো LDR):</label>
     <div class="grid3">
@@ -321,6 +324,15 @@ function onNotify(ev){
       if (d.ldr !== undefined) document.getElementById('st-ldr').textContent = d.ldr;
       if (d.shots !== undefined) document.getElementById('st-shots').textContent = d.shots;
       if (d.ip) document.getElementById('st-ip').textContent = d.ip;
+      if (d.autoBr !== undefined) {
+        const b = document.getElementById('btn-autobr');
+        b.textContent = d.autoBr ? '☀️ অটো ব্রাইটনেস: ON' : '☀️ অটো ব্রাইটনেস: OFF';
+        b.className = d.autoBr ? 'btn pri' : 'btn';
+      }
+      if (d.br !== undefined) {
+        document.getElementById('br-val').textContent = d.br;
+        document.getElementById('br-rng').value = d.br;
+      }
     } catch {}
   }
 }
